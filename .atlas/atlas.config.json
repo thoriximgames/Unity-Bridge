@@ -1,0 +1,7 @@
+{
+  "name": "Unity-Bridge",
+  "version": "1.0.0",
+  "description": "Atlas-Architect verified connection tools for Unity.",
+  "scanDirs": ["FocusUnity", "AnalyzeLog", "BridgeClient", "BridgeSend", "src"],
+  "ignorePatterns": ["bin", "obj", ".git", ".vs"]
+}

@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="AnalyzeLog/AnalyzeLog.csproj" />
+  <Project Path="BridgeClient/BridgeClient.csproj" />
+  <Project Path="BridgeSend/BridgeSend.csproj" />
+  <Project Path="FocusUnity/FocusUnity.csproj" />
+</Solution>
