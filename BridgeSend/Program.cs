@@ -1,43 +1,41 @@
 using System;
-using System.Net;
 using System.IO;
+using UnityBridge.Protocol;
+using UnityBridge.Modules;
 
 class BridgeSend
 {
-    static void Main(string[] args)
+    static int Main(string[] args)
     {
-        if (args.Length < 1) { Console.Error.WriteLine("Usage: BridgeSend <command> [payload_json]"); return; }
+        if (args.Length < 1)
+        {
+            Console.Error.WriteLine("Usage: BridgeSend <command> [payload_json]");
+            return (int)BridgeExitCode.CommandFailure;
+        }
+
         string command = args[0];
         string payload = args.Length > 1 ? args[1] : "{}";
 
-        int port = 9091;
-        // Try to read port from bridge_state.json
-        string statePath = ".gemini/bridge_state.json";
-        if (File.Exists(statePath))
+        string statePath = Path.Combine(Directory.GetCurrentDirectory(), ".gemini", "bridge_state.json");
+        IBridgeStateProvider state = new LocalFileBridgeStateProvider(statePath);
+        ICommandSender sender = new HttpCommandSender();
+
+        Console.Error.WriteLine("[BRIDGE] Warning: BridgeSend is a raw troubleshooting path and does not run the canonical pipeline.");
+
+        if (!state.IsStateValid())
         {
-            try {
-                string json = File.ReadAllText(statePath);
-                int start = json.IndexOf("\"port\":") + 7;
-                int end = json.IndexOf(",", start);
-                if (end == -1) end = json.IndexOf("}", start);
-                string portStr = json.Substring(start, end - start).Trim();
-                int.TryParse(portStr, out port);
-            } catch {}
+            Console.Error.WriteLine("[BRIDGE] Error: State invalid, stale, or .gemini/bridge_state.json missing.");
+            return (int)BridgeExitCode.InvalidState;
         }
 
-        try
+        string response = sender.SendCommand(state.GetPort(), command, payload);
+        if (response.StartsWith("Error sending request:", StringComparison.Ordinal))
         {
-            using (var client = new WebClient())
-            {
-                client.Headers[HttpRequestHeader.ContentType] = "application/json";
-                string body = payload.Trim();
-                if (body == "{}") body = "{\"command\":\"" + command + "\"}";
-                else if (body.StartsWith("{")) body = "{\"command\":\"" + command + "\"," + body.Substring(1);
-
-                string url = "http://127.0.0.1:" + port + "/";
-                Console.WriteLine(client.UploadString(url, "POST", body));
-            }
+            Console.Error.WriteLine($"[BRIDGE] {response}");
+            return (int)BridgeExitCode.CommandFailure;
         }
-        catch (Exception e) { Console.Error.WriteLine("Error sending request: " + e.Message); Environment.Exit(1); }
+
+        Console.WriteLine(response);
+        return (int)BridgeExitCode.Success;
     }
 }
